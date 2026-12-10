@@ -46,6 +46,7 @@ public class GitHubApiServiceFaultToleranceTest {
         GHRepository repository = Mockito.mock(GHRepository.class);
         Mockito.when(repository.getOwnerName()).thenReturn(TestDataSupplier.InternalSCM.INTERNAL_ORGANIZATION_NAME);
         GHCreateRepositoryBuilder builder = Mockito.mock(GHCreateRepositoryBuilder.class);
+        Mockito.when(builder.visibility(Mockito.any())).thenReturn(builder);
         Mockito.when(builder.create()).thenReturn(repository);
         GHOrganization internalOrganization = Mockito.mock(GHOrganization.class);
         Mockito.when(gitHub.getOrganization(TestDataSupplier.InternalSCM.INTERNAL_ORGANIZATION_NAME))
