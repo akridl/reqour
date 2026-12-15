@@ -59,6 +59,7 @@ public class GitLabApiService {
                             new GroupParams().withName(name)
                                     .withPath(name)
                                     .withParentId(parentId)
+                                    .withVisibility(toGitLabVisibility(gitLabProviderConfig.visibility()).toString())
                                     .withDefaultBranchProtection(Constants.DefaultBranchProtectionLevel.NOT_PROTECTED));
         } catch (GitLabApiException e) {
             throw new GitLabApiRuntimeException(e);
