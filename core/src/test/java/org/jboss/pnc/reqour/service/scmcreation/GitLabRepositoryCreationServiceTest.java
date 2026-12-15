@@ -5,20 +5,14 @@
 package org.jboss.pnc.reqour.service.scmcreation;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.jboss.pnc.reqour.common.TestDataSupplier.CALLBACK_PATH;
-
-import java.net.URI;
 
 import jakarta.inject.Inject;
 
-import org.jboss.pnc.api.dto.Request;
 import org.jboss.pnc.api.enums.InternalSCMCreationStatus;
 import org.jboss.pnc.api.reqour.dto.InternalSCMCreationRequest;
 import org.jboss.pnc.api.reqour.dto.InternalSCMCreationResponse;
 import org.jboss.pnc.reqour.common.TestDataSupplier;
 import org.jboss.pnc.reqour.common.TestUtils;
-import org.jboss.pnc.reqour.common.exceptions.InvalidProjectPathException;
 import org.jboss.pnc.reqour.model.GitLabProjectCreationResult;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -41,7 +35,7 @@ class GitLabRepositoryCreationServiceTest {
                 + TestDataSupplier.InternalSCM.PROJECT_NAME;
         InternalSCMCreationResponse expectedResponse = TestUtils
                 .newlyCreatedSuccess(projectPath, TestDataSupplier.TASK_ID);
-        Mockito.when(gitlabApiService.getGroup(Mockito.anyLong()))
+        Mockito.when(gitlabApiService.getOrCreateSubgroups(Mockito.anyString()))
                 .thenReturn(TestDataSupplier.InternalSCM.workspaceGroup());
         Mockito.doReturn(
                 new GitLabProjectCreationResult(
@@ -61,6 +55,7 @@ class GitLabRepositoryCreationServiceTest {
                         .build());
 
         assertThat(response).isEqualTo(expectedResponse);
+        Mockito.verify(gitlabApiService).getOrCreateSubgroups(TestDataSupplier.InternalSCM.WORKSPACE_NAME);
         Mockito.verify(gitlabApiService)
                 .getOrCreateProject(
                         TestDataSupplier.InternalSCM.PROJECT_NAME,
@@ -75,7 +70,7 @@ class GitLabRepositoryCreationServiceTest {
                 + TestDataSupplier.InternalSCM.PROJECT_NAME;
         InternalSCMCreationResponse expectedResponse = TestUtils
                 .newlyCreatedSuccess(projectPath, TestDataSupplier.TASK_ID);
-        Mockito.when(gitlabApiService.getGroup(Mockito.anyLong()))
+        Mockito.when(gitlabApiService.getOrCreateSubgroups(Mockito.anyString()))
                 .thenReturn(TestDataSupplier.InternalSCM.workspaceGroup());
         Mockito.doReturn(
                 new GitLabProjectCreationResult(
@@ -90,11 +85,12 @@ class GitLabRepositoryCreationServiceTest {
 
         InternalSCMCreationResponse response = service.createInternalSCMRepository(
                 InternalSCMCreationRequest.builder()
-                        .project(TestDataSupplier.InternalSCM.PROJECT_NAME)
+                        .project(TestDataSupplier.InternalSCM.PROJECT_NAME + ".git")
                         .taskId(TestDataSupplier.TASK_ID)
                         .build());
 
         assertThat(response).isEqualTo(expectedResponse);
+        Mockito.verify(gitlabApiService).getOrCreateSubgroups(TestDataSupplier.InternalSCM.WORKSPACE_NAME);
         Mockito.verify(gitlabApiService)
                 .getOrCreateProject(
                         TestDataSupplier.InternalSCM.PROJECT_NAME,
@@ -109,7 +105,7 @@ class GitLabRepositoryCreationServiceTest {
                 + TestDataSupplier.InternalSCM.PROJECT_NAME;
         InternalSCMCreationResponse expectedResponse = TestUtils
                 .alreadyExistsSuccess(projectPath, TestDataSupplier.TASK_ID);
-        Mockito.when(gitlabApiService.getGroup(Mockito.anyLong()))
+        Mockito.when(gitlabApiService.getOrCreateSubgroups(Mockito.anyString()))
                 .thenReturn(TestDataSupplier.InternalSCM.workspaceGroup());
         Mockito.doReturn(
                 new GitLabProjectCreationResult(
@@ -129,6 +125,7 @@ class GitLabRepositoryCreationServiceTest {
                         .build());
 
         assertThat(response).isEqualTo(expectedResponse);
+        Mockito.verify(gitlabApiService).getOrCreateSubgroups(TestDataSupplier.InternalSCM.WORKSPACE_NAME);
         Mockito.verify(gitlabApiService)
                 .getOrCreateProject(
                         TestDataSupplier.InternalSCM.PROJECT_NAME,
@@ -143,7 +140,7 @@ class GitLabRepositoryCreationServiceTest {
                 + TestDataSupplier.InternalSCM.PROJECT_NAME;
         InternalSCMCreationResponse expectedResponse = TestUtils
                 .newlyCreatedSuccess(projectPath, TestDataSupplier.TASK_ID);
-        Mockito.when(gitlabApiService.getGroup(Mockito.anyLong()))
+        Mockito.when(gitlabApiService.getOrCreateSubgroups(Mockito.anyString()))
                 .thenReturn(TestDataSupplier.InternalSCM.workspaceGroup());
         Mockito.doReturn(
                 new GitLabProjectCreationResult(
@@ -160,6 +157,7 @@ class GitLabRepositoryCreationServiceTest {
                 InternalSCMCreationRequest.builder().project(projectPath).taskId(TestDataSupplier.TASK_ID).build());
 
         assertThat(response).isEqualTo(expectedResponse);
+        Mockito.verify(gitlabApiService).getOrCreateSubgroups(TestDataSupplier.InternalSCM.WORKSPACE_NAME);
         Mockito.verify(gitlabApiService)
                 .getOrCreateProject(
                         TestDataSupplier.InternalSCM.PROJECT_NAME,
@@ -172,12 +170,13 @@ class GitLabRepositoryCreationServiceTest {
     void createInternalSCMRepository_newProjectWithSubgroupFromDifferentWorkspace_successWithAlreadyExists() {
         String projectPath = TestDataSupplier.InternalSCM.DIFFERENT_WORKSPACE_NAME + "/"
                 + TestDataSupplier.InternalSCM.PROJECT_NAME;
+        String fullWorkspacePath = TestDataSupplier.InternalSCM.projectFromDifferentWorkspace().getPathWithNamespace();
         InternalSCMCreationResponse expectedResponse = TestUtils.alreadyExistsSuccess(
-                TestDataSupplier.InternalSCM.projectFromDifferentWorkspace().getPathWithNamespace(),
+                fullWorkspacePath,
                 TestDataSupplier.TASK_ID);
         Mockito.doReturn(TestDataSupplier.InternalSCM.differentWorkspaceGroup())
                 .when(gitlabApiService)
-                .getOrCreateSubgroup(Mockito.anyLong(), Mockito.anyString());
+                .getOrCreateSubgroups(Mockito.anyString());
         Mockito.doReturn(
                 new GitLabProjectCreationResult(
                         TestDataSupplier.InternalSCM.projectFromDifferentWorkspace(),
@@ -194,37 +193,40 @@ class GitLabRepositoryCreationServiceTest {
 
         assertThat(response).isEqualTo(expectedResponse);
         Mockito.verify(gitlabApiService)
-                .getOrCreateSubgroup(
-                        TestDataSupplier.InternalSCM.WORKSPACE_ID,
-                        TestDataSupplier.InternalSCM.DIFFERENT_WORKSPACE_NAME);
+                .getOrCreateSubgroups(
+                        TestDataSupplier.InternalSCM.WORKSPACE_NAME + "/"
+                                + TestDataSupplier.InternalSCM.DIFFERENT_WORKSPACE_NAME);
         Mockito.verify(gitlabApiService)
                 .getOrCreateProject(
                         TestDataSupplier.InternalSCM.PROJECT_NAME,
                         TestDataSupplier.InternalSCM.DIFFERENT_WORKSPACE_ID,
-                        TestDataSupplier.InternalSCM.projectFromDifferentWorkspace().getPathWithNamespace());
+                        fullWorkspacePath);
         Mockito.verify(gitlabApiService)
                 .configureProtectedTags(TestDataSupplier.InternalSCM.DIFFERENT_PROJECT_ID, true);
     }
 
     @Test
-    void createInternalSCMRepository_projectContainsTooManySlashes_throwsException() {
-        String project = "group/subgroup/project";
-        Mockito.when(gitlabApiService.getGroup(Mockito.anyLong()))
-                .thenReturn(TestDataSupplier.InternalSCM.workspaceGroup());
+    void parseProjectPath_noOrganization_setsOnlyRepository() {
+        GitLabRepositoryCreationService.Project project = GitLabRepositoryCreationService.parseProjectPath("repo");
 
-        assertThatThrownBy(
-                () -> service.createInternalSCMRepository(
-                        InternalSCMCreationRequest.builder()
-                                .project(project)
-                                .taskId(TestDataSupplier.TASK_ID)
-                                .callback(
-                                        Request.builder()
-                                                .method(Request.Method.POST)
-                                                .uri(URI.create(CALLBACK_PATH))
-                                                .build())
-                                .build()))
-                .isInstanceOf(InvalidProjectPathException.class)
-                .hasMessageContaining(
-                        String.format("Invalid project path given: '%s'. Expecting at most 1 '/'.", project));
+        assertThat(project.organization()).isNull();
+        assertThat(project.repository()).isEqualTo("repo");
+    }
+
+    @Test
+    void parseProjectPath_simpleOrganization_setsOrganizationAndRepository() {
+        GitLabRepositoryCreationService.Project project = GitLabRepositoryCreationService.parseProjectPath("org/repo");
+
+        assertThat(project.organization()).isEqualTo("org");
+        assertThat(project.repository()).isEqualTo("repo");
+    }
+
+    @Test
+    void parseProjectPath_complexOrganization_setsEverythingBeforeLastSlashAsOrganization() {
+        GitLabRepositoryCreationService.Project project = GitLabRepositoryCreationService
+                .parseProjectPath("org/suborg/repo");
+
+        assertThat(project.organization()).isEqualTo("org/suborg");
+        assertThat(project.repository()).isEqualTo("repo");
     }
 }

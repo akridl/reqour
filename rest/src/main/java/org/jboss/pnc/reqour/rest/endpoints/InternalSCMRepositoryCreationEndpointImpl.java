@@ -102,7 +102,7 @@ public class InternalSCMRepositoryCreationEndpointImpl implements InternalSCMRep
 
         String projectPath;
         try {
-            projectPath = service.computeProjectPath(creationRequest);
+            projectPath = service.computeProjectPathInsideInternalWorkspace(creationRequest.getProject());
         } catch (InvalidProjectPathException e) {
             // In case the provided project path in the request is invalid, leave there user's
             projectPath = creationRequest.getProject();
