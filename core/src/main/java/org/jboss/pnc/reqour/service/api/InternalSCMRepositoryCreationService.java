@@ -20,12 +20,12 @@ public interface InternalSCMRepositoryCreationService {
     InternalSCMCreationResponse createInternalSCMRepository(InternalSCMCreationRequest creationRequest);
 
     /**
-     * Compute project path (under the internal workspace/organization) from the request.
+     * Compute project path (under/inside the internal workspace/organization) based on the request's project path.
      *
-     * @param creationRequest creation request
+     * @param projectPath provided project path
      * @return computed project path from the given request
      */
-    String computeProjectPath(InternalSCMCreationRequest creationRequest);
+    String computeProjectPathInsideInternalWorkspace(String projectPath);
 
     static String completeTemplateWithProjectPath(String template, String projectPath) {
         return String.format(template, projectPath);

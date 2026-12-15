@@ -75,6 +75,10 @@ public class GitLabApiService {
         }
     }
 
+    public Group _getGroup(String path) throws GitLabApiException {
+        return delegate.getGroupApi().getGroup(path);
+    }
+
     @ApplyGuard(GitProviderFaultTolerancePolicy.GIT_PROVIDERS_FAULT_TOLERANCE_GUARD)
     public Group getOrCreateSubgroup(long parentId, String subgroupName) {
         try {
@@ -85,6 +89,35 @@ public class GitLabApiService {
             }
             throw new GitLabApiRuntimeException(e);
         }
+    }
+
+    /**
+     * Get a (sub)group by its path, or create it (including all the parent groups), if it doesn't exist.<br/>
+     * Hence, you can think of it as an equivalent of {@code mkdir -p}.
+     *
+     * @param subGroupPath path of a subgroup
+     */
+    public Group getOrCreateSubgroups(String subGroupPath) {
+        log.debug("Executing getOrCreateSubgroups({})", subGroupPath);
+
+        if (subGroupPath == null) {
+            throw new RuntimeException("Provided subgroup to be fetched or to be created is null");
+        }
+        try {
+            // Find out whether all the (sub)groups do not exist now
+            Group subgroup = _getGroup(subGroupPath);
+            log.debug("The group {} already exists.", subGroupPath);
+            return subgroup;
+        } catch (GitLabApiException e) {
+            log.debug("No group {} was found at GitLab, proceeding with it now.", subGroupPath);
+        }
+
+        SubGroup subgroup = parseSubGroupParts(subGroupPath);
+        // Recursively get or create the parent
+        final Group parentGroup = getOrCreateSubgroups(subgroup.rest);
+
+        // Create this (sub)group, since the parent has been already created
+        return createGroup(subgroup.lastSubGroup, parentGroup.getId());
     }
 
     @ApplyGuard(GitProviderFaultTolerancePolicy.GIT_PROVIDERS_FAULT_TOLERANCE_GUARD)
@@ -197,6 +230,23 @@ public class GitLabApiService {
         return getProtectedTags(projectIdOrPath).stream()
                 .map(ProtectedTag::getName)
                 .anyMatch(protectedTagsAcceptedPatterns::contains);
+    }
+
+    static SubGroup parseSubGroupParts(String subGroup) {
+        int lastSlashIndex = subGroup.lastIndexOf('/');
+        if (lastSlashIndex < 0) {
+            return new SubGroup(null, subGroup);
+        }
+        return new SubGroup(subGroup.substring(0, lastSlashIndex), subGroup.substring(lastSlashIndex + 1));
+    }
+
+    /**
+     * Represents a (sub)group, e.g. 'org/suborg/subsuborg'.
+     *
+     * @param rest everything from a subgroup, but the last part. In the example above, it's 'org/suborg'.
+     * @param lastSubGroup the last part of a subgroup. In the example above, it's 'subsuborg'.
+     */
+    record SubGroup(String rest, String lastSubGroup) {
     }
 
     private static Visibility toGitLabVisibility(GitProviderConfig.RepositoryVisibility visibility) {
