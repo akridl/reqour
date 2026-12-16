@@ -34,11 +34,16 @@ public class GitLabRepositoryCreationService implements InternalSCMRepositoryCre
 
     private final GitLabProviderConfig gitLabProviderConfig;
     private final GitLabApiService gitlabApiService;
+    private final GitLabProjectPathModifier projectPathModifier;
 
     @Inject
-    public GitLabRepositoryCreationService(GitProvidersConfig gitProvidersConfig, GitLabApiService gitlabApiService) {
+    public GitLabRepositoryCreationService(
+            GitProvidersConfig gitProvidersConfig,
+            GitLabApiService gitlabApiService,
+            GitLabProjectPathModifier projectPathModifier) {
         this.gitLabProviderConfig = gitProvidersConfig.gitlab();
         this.gitlabApiService = gitlabApiService;
+        this.projectPathModifier = projectPathModifier;
     }
 
     @Override
@@ -80,14 +85,16 @@ public class GitLabRepositoryCreationService implements InternalSCMRepositoryCre
     @Override
     public String computeProjectPathInsideInternalWorkspace(String projectPath) {
         log.info("Computing project path for the project: {}", projectPath);
+        projectPath = projectPathModifier.adjustProjectPath(projectPath);
         Project parsedProjectPathInWorkspace = parseProjectPath(projectPath);
-
-        // TODO: We have to add translation rule in here
 
         String adjustedProjectPath = subgroupNameIsEmptyOrMatchesWorkspace(parsedProjectPathInWorkspace.organization())
                 ? parsedProjectPathInWorkspace.repository()
                 : projectPath;
-        log.info("Computed project path is: {}", adjustedProjectPath);
+        log.info(
+                "Computed project path inside the internal workspace ({}) is: {}",
+                gitLabProviderConfig.workspaceName(),
+                adjustedProjectPath);
         return adjustedProjectPath;
     }
 
