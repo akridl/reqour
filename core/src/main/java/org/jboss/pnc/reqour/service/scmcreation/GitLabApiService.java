@@ -103,6 +103,14 @@ public class GitLabApiService {
         if (subGroupPath == null) {
             throw new RuntimeException("Provided subgroup to be fetched or to be created is null");
         }
+
+        // Base case of the recursion: the PNC workspace is the root (sub)group. It always exists and its ID is known
+        // from the configuration, hence there is no need to fetch or create it.
+        if (subGroupPath.equals(gitLabProviderConfig.workspaceName())) {
+            log.debug("Reached the PNC workspace root ({}), using its configured ID.", subGroupPath);
+            return new Group().withId(gitLabProviderConfig.workspaceId());
+        }
+
         try {
             // Find out whether all the (sub)groups do not exist now
             Group subgroup = _getGroup(subGroupPath);
