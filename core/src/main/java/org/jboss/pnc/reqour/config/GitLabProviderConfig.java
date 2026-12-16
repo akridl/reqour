@@ -15,4 +15,6 @@ public interface GitLabProviderConfig extends GitProviderConfig {
     String workspaceName();
 
     long workspaceId();
+
+    ProjectPathRewritesConfig projectNameRewriteRules();
 }

@@ -22,6 +22,9 @@ reqour:
           read-only-template: http://${reqour.core.git.git-providers.gitlab.hostname}/${reqour.core.git.git-providers.gitlab.workspace}/%s.git
           protected-tags-pattern: '*'
           protected-tags-accepted-patterns:
+          project-name-rewrite-rules:
+            - prefix: foo/bar/
+              replacer: bar/
         github:
           enabled: false
           hostname: localhost
